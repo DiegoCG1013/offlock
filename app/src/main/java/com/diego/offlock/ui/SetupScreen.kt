@@ -57,7 +57,7 @@ fun SetupScreen(
     onDone: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val done = listOf(accessibilityOn, notificationsOn, hasTag, usageOn).count { it }
+    val done = listOf(accessibilityOn, notificationsOn, usageOn, hasTag).count { it }
     val progress by animateFloatAsState(done / 4f, label = "progreso")
 
     Column(
@@ -78,6 +78,7 @@ fun SetupScreen(
             gapSize = 0.dp, drawStopIndicator = {})
         Text("$done de 4 completados", fontSize = 13.sp, color = colors.onSurfaceVariant)
 
+        SectionLabel("Permisos")
         Step(
             done = accessibilityOn, number = 1, title = "Accesibilidad",
             subtitle = "Imprescindible · es lo que te saca de las apps bloqueadas. No lee la pantalla.",
@@ -101,7 +102,16 @@ fun SetupScreen(
         }
 
         Step(
-            done = hasTag, number = 3, title = "Tu tag",
+            done = usageOn, number = 3, title = "Datos de uso",
+            subtitle = "Opcional · ordena tus apps por horas de uso",
+            highlighted = false,
+        ) {
+            OutlinedButton(onClick = onOpenUsage, modifier = Modifier.fillMaxWidth().height(44.dp)) { Text("Permitir") }
+        }
+
+        SectionLabel("Por último, tu tag")
+        Step(
+            done = hasTag, number = 4, title = "Tu tag",
             subtitle = "Acercarlo te pone offline u online. Sin tag, el deslizable hace de tag (modo prueba).",
             highlighted = accessibilityOn && notificationsOn && !hasTag && tagChip != TagChip.NoNfc,
             doneText = "Registrado",
@@ -117,19 +127,18 @@ fun SetupScreen(
             }
         }
 
-        Step(
-            done = usageOn, number = 4, title = "Datos de uso",
-            subtitle = "Opcional · ordena tus apps por horas de uso",
-            highlighted = false,
-        ) {
-            OutlinedButton(onClick = onOpenUsage, modifier = Modifier.fillMaxWidth().height(44.dp)) { Text("Permitir") }
-        }
-
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onDone, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             Text(if (accessibilityOn) "Listo" else "Más tarde", fontSize = 16.sp)
         }
     }
+}
+
+/** Título pequeño que separa los permisos del tag. */
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 6.dp))
 }
 
 /** Un paso: hecho (✓, compacto) o pendiente (con su contenido). */
