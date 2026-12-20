@@ -26,8 +26,8 @@ android {
         applicationId = "com.diego.offlock"
         minSdk = 29
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.5.1"
     }
 
     signingConfigs {
@@ -46,6 +46,11 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.findByName("release")
+        }
+        debug {
+            // Con la misma clave que release, las pruebas se instalan encima de la versión de
+            // Obtainium sin desinstalar. Sin la clave (otro ordenador), la de depuración de siempre.
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 
