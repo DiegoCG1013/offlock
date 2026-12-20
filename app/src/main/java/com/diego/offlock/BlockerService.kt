@@ -1,6 +1,8 @@
 package com.diego.offlock
 
 import android.accessibilityservice.AccessibilityService
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.SharedPreferences
 import android.os.SystemClock
 import android.provider.Settings
@@ -43,18 +45,13 @@ class BlockerService : AccessibilityService(), SharedPreferences.OnSharedPrefere
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = reload()
 
     /**
-     * La app en primer plano, según los últimos eventos. Sirve para echarte de una app
-     * bloqueada que ya estaba abierta cuando pasas a Offline (con el tag o el widget no llega
-     * ningún evento nuevo de esa app).
+     * La app en primer plano, según los últimos eventos de accesibilidad. Es solo el plan B de
+     * [appInFront]: al volver al inicio con el gesto no siempre llega un evento del launcher,
+     * así que puede quedarse con la última app aunque ya no esté delante.
      */
     private var foreground: String? = null
 
-    /**
-     * Se está en la pantalla de inicio (el widget solo se toca desde ahí). Hace falta porque al
-     * volver al inicio con el gesto no siempre llega un evento del launcher, y [foreground]
-     * seguiría siendo la última app: al pasar a Offline te "echaría" del inicio y el launcher
-     * saltaría a su primera página.
-     */
+    /** Se está en la pantalla de inicio (el widget solo se toca desde ahí). */
     fun atHome() {
         foreground = null
     }
@@ -64,7 +61,29 @@ class BlockerService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         locked = prefs.locked
         apps = prefs.blockedApps
         emergencyAt = prefs.emergencyAt
-        if (!wasLocked && locked) foreground?.let { if (it in apps) block(it) }
+        // Al pasar a Offline con una app bloqueada delante (tag o widget), te echa de ella:
+        // de esa app no llega ningún evento nuevo que lo dispare.
+        if (!wasLocked && locked) appInFront()?.let { if (it in apps) block(it) }
+    }
+
+    /**
+     * ¿Qué app está delante de verdad? Con «Datos de uso», la última pantalla que Android dice
+     * que se abrió (el launcher también cuenta: si estás en el inicio, no te echa a ninguna
+     * parte ni te mueve de página). La pantalla del tag (ToggleActivity) no cuenta: se abre
+     * encima de la app en la que estás. Sin ese permiso, lo que dijeron los eventos.
+     */
+    private fun appInFront(): String? {
+        if (!Permissions.hasUsageAccess(this)) return foreground
+        val now = System.currentTimeMillis()
+        val events = getSystemService(UsageStatsManager::class.java)
+            .queryEvents(now - 24 * 3_600_000L, now) ?: return foreground
+        val e = UsageEvents.Event()
+        var last: String? = null
+        while (events.getNextEvent(e)) {
+            if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED && e.className != ToggleActivity::class.java.name)
+                last = e.packageName
+        }
+        return last ?: foreground
     }
 
     /**

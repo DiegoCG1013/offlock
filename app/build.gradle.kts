@@ -26,8 +26,8 @@ android {
         applicationId = "com.diego.offlock"
         minSdk = 29
         targetSdk = 37
-        versionCode = 13
-        versionName = "0.5.8"
+        versionCode = 14
+        versionName = "0.5.9"
     }
 
     signingConfigs {
