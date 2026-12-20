@@ -1,0 +1,15 @@
+{
+  "name": "Offlock",
+  "build": { "dockerfile": "Dockerfile" },
+  "runArgs": ["--network=host"],
+  "remoteUser": "dev",
+  "mounts": [
+    "source=offlock-gradle,target=/home/dev/.gradle,type=volume",
+    "source=offlock-android,target=/home/dev/.android,type=volume"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": ["fwcd.kotlin"]
+    }
+  }
+}

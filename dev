@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Ejecuta un comando dentro del contenedor de desarrollo, con ~/offlock montado en /work.
+#   ./dev ./gradlew installDebug
+#   ./dev adb devices
+# Si el comando usa el móvil (adb o install*), espera hasta 10 s a que adb lo encuentre
+# por la red (mDNS): el servidor adb nace y muere con cada contenedor.
+# USB=1 ./dev ...  → pasa también el USB al contenedor.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if ! docker image inspect offlock-dev >/dev/null 2>&1; then
+  docker build -t offlock-dev --build-arg USER_UID="$(id -u)" --build-arg USER_GID="$(id -g)" .devcontainer
+fi
+
+args=(--rm --network host -v "$PWD":/work -w /work
+      -v offlock-gradle:/home/dev/.gradle -v offlock-android:/home/dev/.android)
+[ -t 0 ] && args+=(-it)
+[ "${USB:-0}" = 1 ] && args+=(--device /dev/bus/usb)
+
+pre=""
+if [[ "$*" == *adb* || "$*" == *install* ]]; then
+  pre="adb start-server >/dev/null 2>&1; timeout 10 adb wait-for-device 2>/dev/null || echo 'Aviso: no se encuentra el móvil (¿Depuración inalámbrica activada y misma wifi?)' >&2; "
+fi
+
+[ $# -eq 0 ] && set -- bash
+exec docker run "${args[@]}" offlock-dev bash -c "$pre\"\$@\"" _ "$@"

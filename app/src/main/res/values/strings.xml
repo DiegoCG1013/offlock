@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Offlock</string>
+    <string name="widget_description">Interruptor para bloquear y desbloquear</string>
+    <string name="a11y_description">Offlock vuelve a la pantalla de inicio cuando abres una app bloqueada. No lee el contenido de la pantalla.</string>
+</resources>

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Widget interruptor 2×1. Libre: candado a la izquierda. Bloqueado: a la derecha.
+
+  Un widget no puede mover vistas libremente, así que el truco son 4 ViewFlipper: al cambiar de
+  estado la app solo dice "muestra el otro hijo" (partiallyUpdateAppWidget) y el launcher anima:
+   - fondo:    fundido de un color al otro
+   - wLeft/wRight: el candado sale de un hueco deslizándose y entra en el otro
+   - texto:    fundido "Online" (libre) ↔ "Offline" (bloqueado)
+  clipChildren="false" deja que el candado se dibuje fuera de su hueco mientras viaja.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/wRoot"
+    tools:ignore="UselessParent,UselessLeaf"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_gravity="center_vertical"
+        android:layout_marginHorizontal="6dp"
+        android:clipChildren="false">
+
+        <!-- Fondo (pista). Debajo, el color de "libre" fijo y opaco; encima solo aparece o
+             desaparece el de "bloqueado". Así a mitad del fundido nunca se transparenta. -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/w_track_free" />
+        <ViewFlipper
+            android:id="@+id/wBg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:animateFirstView="false"
+            android:inAnimation="@anim/w_fade_in"
+            android:outAnimation="@anim/w_fade_out">
+            <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" />
+            <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                android:background="@drawable/w_track_lock" />
+        </ViewFlipper>
+
+        <!-- Texto: centrado en el hueco que deja el círculo (margen del lado del círculo) -->
+        <ViewFlipper
+            android:id="@+id/wLabel"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:animateFirstView="false"
+            android:inAnimation="@anim/w_fade_in"
+            android:outAnimation="@anim/w_fade_out">
+            <TextView android:layout_width="match_parent" android:layout_height="match_parent"
+                android:layout_marginStart="58dp" android:layout_marginEnd="6dp"
+                android:gravity="center" android:maxLines="1" android:text="Online"
+                android:textColor="@color/w_free_text" android:textSize="17sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="match_parent"
+                android:layout_marginStart="6dp" android:layout_marginEnd="58dp"
+                android:gravity="center" android:maxLines="1" android:text="Offline"
+                android:textColor="@color/w_lock_text" android:textSize="17sp" android:textStyle="bold" />
+        </ViewFlipper>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:baselineAligned="false"
+            android:clipToPadding="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="6dp">
+
+            <!-- Hueco izquierdo: candado abierto cuando está libre -->
+            <ViewFlipper
+                android:id="@+id/wLeft"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:animateFirstView="false"
+                android:clipChildren="false"
+                android:inAnimation="@anim/w_left_in"
+                android:outAnimation="@anim/w_left_out">
+                <FrameLayout android:layout_width="52dp" android:layout_height="52dp"
+                    android:background="@drawable/w_thumb_free">
+                    <ImageView android:layout_width="26dp" android:layout_height="26dp"
+                        android:layout_gravity="center" android:contentDescription="@null"
+                        android:src="@drawable/ic_lock_open" android:tint="@color/w_free_on_thumb" />
+                </FrameLayout>
+                <FrameLayout android:layout_width="52dp" android:layout_height="52dp" />
+            </ViewFlipper>
+
+            <!-- Separación entre los dos huecos -->
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+
+            <!-- Hueco derecho: candado cerrado cuando está bloqueado -->
+            <ViewFlipper
+                android:id="@+id/wRight"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:animateFirstView="false"
+                android:clipChildren="false"
+                android:inAnimation="@anim/w_right_in"
+                android:outAnimation="@anim/w_right_out">
+                <FrameLayout android:layout_width="52dp" android:layout_height="52dp" />
+                <FrameLayout android:layout_width="52dp" android:layout_height="52dp"
+                    android:background="@drawable/w_thumb_lock">
+                    <ImageView android:layout_width="26dp" android:layout_height="26dp"
+                        android:layout_gravity="center" android:contentDescription="@null"
+                        android:src="@drawable/ic_lock" android:tint="@color/w_lock_on_thumb" />
+                </FrameLayout>
+            </ViewFlipper>
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

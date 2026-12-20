@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores del widget. En Android 12+ (values-v31) salen del fondo de pantalla. -->
+<resources>
+    <color name="w_free_track">#DDE1FF</color>
+    <color name="w_free_thumb">#4F5B92</color>
+    <color name="w_free_on_thumb">#FFFFFF</color>
+    <color name="w_free_text">#0E1A4D</color>
+    <color name="w_lock_track">#3A2F5C</color>
+    <color name="w_lock_thumb">#C7BFFF</color>
+    <color name="w_lock_on_thumb">#1F1640</color>
+    <color name="w_lock_text">#F2ECFF</color>
+    <!-- Aviso de cambio de modo (galleta/cuadrado en el centro) -->
+    <color name="sw_on_bg">#DDE1FF</color>
+    <color name="sw_on_fg">#2A3478</color>
+    <color name="sw_off_bg">#000000</color>
+    <color name="sw_off_fg">#E3BADA</color>
+    <color name="sw_on_wash">#6F7BB5</color>
+</resources>

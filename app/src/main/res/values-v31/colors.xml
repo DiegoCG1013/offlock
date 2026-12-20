@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_free_track">@android:color/system_accent1_100</color>
+    <color name="w_free_thumb">@android:color/system_accent1_600</color>
+    <color name="w_free_on_thumb">@android:color/system_accent1_0</color>
+    <color name="w_free_text">@android:color/system_accent1_900</color>
+    <color name="w_lock_track">@android:color/system_accent3_800</color>
+    <color name="w_lock_thumb">@android:color/system_accent3_200</color>
+    <color name="w_lock_on_thumb">@android:color/system_accent3_900</color>
+    <color name="w_lock_text">@android:color/system_accent3_50</color>
+    <color name="sw_on_bg">@android:color/system_accent1_100</color>
+    <color name="sw_on_fg">@android:color/system_accent1_800</color>
+    <color name="sw_off_bg">#000000</color>
+    <color name="sw_off_fg">@android:color/system_accent3_200</color>
+    <color name="sw_on_wash">@android:color/system_accent1_400</color>
+</resources>
