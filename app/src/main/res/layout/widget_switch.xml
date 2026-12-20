@@ -10,8 +10,8 @@
   clipChildren="false" deja que el candado se dibuje fuera de su hueco mientras viaja.
 
   Alto = el de un icono de app (60 dp en el Pixel Launcher). El launcher centra el widget en su
-  celda, pero los iconos van más arriba porque llevan el nombre debajo: marginBottom 26dp sube la
-  pastilla 13 dp para que quede a la altura de las bolitas de la fila.
+  celda, pero los iconos van más arriba porque llevan el nombre debajo: marginBottom 13dp sube la
+  pastilla 13 dp (en un FrameLayout centrado, el margen la desplaza entero) hasta las bolitas.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -26,7 +26,7 @@
         android:layout_height="60dp"
         android:layout_gravity="center_vertical"
         android:layout_marginHorizontal="6dp"
-        android:layout_marginBottom="26dp"
+        android:layout_marginBottom="13dp"
         android:clipChildren="false">
 
         <!-- Fondo (pista). Debajo, el color de "libre" fijo y opaco; encima solo aparece o
