@@ -68,7 +68,7 @@ fun SetupScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Misma flecha que en «Elegir apps» (desplazada para que el icono quede alineado con el texto).
-        IconButton(onClick = onDone, modifier = Modifier.offset(x = (-12).dp)) { Icon(OfflockIcons.Back, "Volver") }
+        IconButton(onClick = onDone, modifier = Modifier.offset(x = (-12).dp)) { Icon(OfflockIcons.Back, "Volver", tint = colors.onBackground) }
 
         Text(if (accessibilityOn && notificationsOn) "Todo listo" else "Casi listo", fontSize = 28.sp,
             fontWeight = FontWeight.Bold, color = colors.onBackground)

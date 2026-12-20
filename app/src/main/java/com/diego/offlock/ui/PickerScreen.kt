@@ -82,7 +82,7 @@ fun PickerScreen(
 
     Column(Modifier.fillMaxSize().background(colors.background).systemBarsPadding()) {
         Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(OfflockIcons.Back, "Volver") }
+            IconButton(onClick = onBack) { Icon(OfflockIcons.Back, "Volver", tint = colors.onBackground) }
             Text("Elegir apps", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
         }
 
