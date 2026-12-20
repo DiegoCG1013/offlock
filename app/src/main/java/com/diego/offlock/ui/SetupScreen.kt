@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -22,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -65,10 +67,8 @@ fun SetupScreen(
             .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(colors.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) { Icon(OfflockIcons.Shield, null, tint = colors.onPrimaryContainer, modifier = Modifier.size(28.dp)) }
+        // Misma flecha que en «Elegir apps» (desplazada para que el icono quede alineado con el texto).
+        IconButton(onClick = onDone, modifier = Modifier.offset(x = (-12).dp)) { Icon(OfflockIcons.Back, "Volver") }
 
         Text(if (accessibilityOn && notificationsOn) "Todo listo" else "Casi listo", fontSize = 28.sp,
             fontWeight = FontWeight.Bold, color = colors.onBackground)
