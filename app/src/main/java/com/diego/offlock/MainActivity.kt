@@ -50,7 +50,6 @@ class MainActivity : ComponentActivity() {
 
     // Estado observable por Compose. Se rellena desde Prefs y los permisos.
     private var locked by mutableStateOf(false)
-    private var lockedAt by mutableLongStateOf(0L)
     private var apps by mutableStateOf(emptySet<String>())
     private var emergencyAt by mutableLongStateOf(0L)
     private var accessibilityOn by mutableStateOf(false)
@@ -117,9 +116,9 @@ class MainActivity : ComponentActivity() {
             }
             var now by androidx.compose.runtime.remember { mutableLongStateOf(System.currentTimeMillis()) }
 
-            // Reloj para la cuenta atrás y el "desde hace": solo con la app visible.
-            LaunchedEffect(resumed) {
-                while (resumed) {
+            // Reloj para la cuenta atrás de la emergencia: solo si hay una y con la app visible.
+            LaunchedEffect(resumed, emergencyAt) {
+                while (resumed && emergencyAt != 0L) {
                     now = System.currentTimeMillis()
                     if (emergencyAt != 0L && now >= emergencyAt) Emergency.checkExpired(this@MainActivity)
                     delay(1_000)
@@ -157,7 +156,7 @@ class MainActivity : ComponentActivity() {
                 ) { s ->
                     when (s) {
                         Screen.Home -> HomeScreen(
-                            s = HomeState(locked, lockedAt, apps.sorted(), emergencyAt, now, accessibilityOn, hasTag, tagChip()),
+                            s = HomeState(locked, apps.sorted(), emergencyAt, now, accessibilityOn, hasTag, tagChip()),
                             onLock = { Locker.lock(this@MainActivity) },
                             onUnlock = { Locker.unlock(this@MainActivity) },
                             onStartEmergency = { Emergency.start(this@MainActivity) },
@@ -227,7 +226,6 @@ class MainActivity : ComponentActivity() {
 
     private fun readPrefs() {
         locked = prefs.locked
-        lockedAt = prefs.lockedAt
         apps = prefs.blockedApps
         emergencyAt = prefs.emergencyAt
         hasTag = prefs.tagId != null

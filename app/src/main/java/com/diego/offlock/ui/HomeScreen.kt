@@ -1,6 +1,8 @@
 package com.diego.offlock.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -23,15 +25,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +46,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.sp
 /** Lo que la pantalla principal necesita saber. Lo rellena MainActivity desde Prefs. */
 data class HomeState(
     val locked: Boolean,
-    val lockedAt: Long,
     val apps: List<String>,
     val emergencyAt: Long,
     val now: Long,
@@ -63,7 +62,7 @@ data class HomeState(
     val chip: TagChip,
 )
 
-/** Qué dice el chip del tag bajo el contador. */
+/** Qué dice el chip del tag bajo el estado. */
 enum class TagChip { Ready, Register, NfcOff, NoNfc }
 
 @Composable
@@ -80,14 +79,15 @@ fun HomeScreen(
     val colors = MaterialTheme.colorScheme
     var askEmergency by remember { mutableStateOf(false) }
 
+    // Una sola pantalla, sin scroll: cabecera arriba; el estado en el centro, ocupando lo que
+    // sobra; y abajo, a mano del pulgar, las apps, el deslizable y un hueco de altura fija
+    // (pista en Online, emergencia en Offline) para que nada salte al cambiar de modo.
     Column(
         Modifier
             .fillMaxSize()
             .background(colors.background)
             .systemBarsPadding()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Cabecera
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -103,6 +103,7 @@ fun HomeScreen(
             Surface(
                 onClick = onOpenSetup, shape = RoundedCornerShape(20.dp),
                 color = colors.errorContainer, contentColor = colors.onErrorContainer,
+                modifier = Modifier.padding(top = 12.dp),
             ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(OfflockIcons.Warning, null)
@@ -113,12 +114,10 @@ fun HomeScreen(
             }
         }
 
-        FocusHero(s, onTagChip)
+        FocusHero(s, onTagChip, Modifier.weight(1f))
 
         BlockedAppsCard(s, onOpenPicker)
-
-        Spacer(Modifier.height(4.dp))
-
+        Spacer(Modifier.height(20.dp))
         LockSlider(
             locked = s.locked,
             canUnlock = !s.hasTag,
@@ -126,42 +125,7 @@ fun HomeScreen(
             onUnlock = onUnlock,
             onUnlockRefused = { onMessage("Para pasar a Online, acerca el tag") },
         )
-        Text(
-            when {
-                !s.locked -> "Desliza a Offline para bloquear →"
-                !s.hasTag -> "Modo prueba: sin tag registrado, el deslizable te pone online"
-                else -> "Para pasar a Online, acerca el tag"
-            },
-            fontSize = 13.sp, color = colors.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-
-        // Emergencia: solo con el candado puesto
-        AnimatedVisibility(s.locked, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            if (s.emergencyAt == 0L) {
-                OutlinedButton(
-                    onClick = { askEmergency = true },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) {
-                    Icon(OfflockIcons.Timer, null, Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Desbloqueo de emergencia · 15 min")
-                }
-            } else {
-                val left = ((s.emergencyAt - s.now) / 1000).coerceAtLeast(0)
-                Surface(shape = RoundedCornerShape(20.dp), color = colors.surfaceContainer) {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(OfflockIcons.Timer, null, tint = colors.primary)
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text("Desbloqueo de emergencia", fontWeight = FontWeight.SemiBold, color = colors.onSurface)
-                            Text("en %d:%02d · un tag lo cancela".format(left / 60, left % 60),
-                                fontSize = 14.sp, color = colors.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-        }
+        BottomSlot(s, onAskEmergency = { askEmergency = true })
     }
 
     if (askEmergency) {
@@ -173,6 +137,52 @@ fun HomeScreen(
             confirmButton = { TextButton({ askEmergency = false; onStartEmergency() }) { Text("Empezar") } },
             dismissButton = { TextButton({ askEmergency = false }) { Text("Cancelar") } },
         )
+    }
+}
+
+/**
+ * Debajo del deslizable, siempre con la misma altura: la pista en Online; en Offline, el botón
+ * de emergencia o su cuenta atrás. (Lo del tag ya lo dice el chip del centro.)
+ */
+@Composable
+private fun BottomSlot(s: HomeState, onAskEmergency: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val mode = when {
+        !s.locked -> 0
+        s.emergencyAt == 0L -> 1
+        else -> 2
+    }
+    AnimatedContent(
+        mode,
+        transitionSpec = { fadeIn(tween(300, 150)) togetherWith fadeOut(tween(150)) },
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp),
+        label = "abajo",
+    ) { m ->
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            when (m) {
+                0 -> Text(
+                    if (s.hasTag) "Desliza a Offline para bloquear"
+                    else "Modo prueba: sin tag, el deslizable también te pone online",
+                    fontSize = 13.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
+                )
+                1 -> TextButton(onClick = onAskEmergency) {
+                    Icon(OfflockIcons.Timer, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Desbloqueo de emergencia")
+                }
+                else -> {
+                    val left = ((s.emergencyAt - s.now) / 1000).coerceAtLeast(0)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(OfflockIcons.Timer, null, Modifier.size(18.dp), tint = colors.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Online en %d:%02d · el tag lo cancela".format(left / 60, left % 60),
+                            fontSize = 14.sp, color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
+                    }
+                }
+            }
+        }
     }
 }
 

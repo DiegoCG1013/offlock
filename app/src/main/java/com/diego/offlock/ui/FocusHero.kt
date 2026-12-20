@@ -2,7 +2,6 @@ package com.diego.offlock.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -23,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.CornerRounding
@@ -60,13 +59,14 @@ import androidx.graphics.shapes.toPath
 import kotlinx.coroutines.delay
 
 /**
- * El protagonista de la pantalla: el estado.
- * - Online (libre): forma blanda tipo galleta, candado abierto, cronómetro en 0:00 en gris.
+ * El protagonista de la pantalla: el estado. Ocupa el hueco que deja el resto ([modifier] con
+ * weight) y se centra en él; la forma se encoge en pantallas bajas para que nada se salga.
+ * - Online (libre): forma blanda tipo galleta y candado abierto.
  * - Offline (bloqueado): se transforma en un cuadrado redondeado y rígido (girando), con un brillo
- *   que "respira" detrás y el cronómetro contando el tiempo desconectado.
+ *   que "respira" detrás.
  */
 @Composable
-fun FocusHero(s: HomeState, onTagChip: () -> Unit) {
+fun FocusHero(s: HomeState, onTagChip: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
 
     // Formas de Material 3 Expressive hechas con graphics-shapes (radio 1, centradas en 0,0).
@@ -97,24 +97,26 @@ fun FocusHero(s: HomeState, onTagChip: () -> Unit) {
         label = "respira",
     )
 
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    // Lo que no es la forma (texto + chip + separaciones) mide ~130 dp: la forma usa el resto.
+    val shapeSize = (maxHeight - 140.dp).coerceIn(96.dp, 172.dp)
     Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.size(170.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(shapeSize + 14.dp), contentAlignment = Alignment.Center) {
             // Brillo
             if (glowAlpha > 0f) {
                 val glow = colors.primary
                 Box(
-                    Modifier.requiredSize(340.dp)
+                    Modifier.requiredSize(shapeSize * 2.2f)
                         .graphicsLayer { scaleX = breath; scaleY = breath; alpha = glowAlpha }
                         .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.38f), Color.Transparent)))
                 )
             }
             // La forma (la deformación no pasa de 0..1; el giro sí rebota un poco)
             val fill = if (s.locked) colors.surfaceContainerHigh else colors.primaryContainer
-            Canvas(Modifier.size(156.dp).graphicsLayer { rotationZ = shape.value * 90f }) {
+            Canvas(Modifier.size(shapeSize).graphicsLayer { rotationZ = shape.value * 90f }) {
                 val path = morph.toPath(shape.value.coerceIn(0f, 1f)).asComposePath()
                 path.transform(Matrix().apply {
                     translate(size.width / 2, size.height / 2)
@@ -130,13 +132,11 @@ fun FocusHero(s: HomeState, onTagChip: () -> Unit) {
                 Icon(
                     if (l) OfflockIcons.Lock else OfflockIcons.LockOpen, null,
                     tint = if (l) colors.primary else colors.onPrimaryContainer,
-                    modifier = Modifier.size(64.dp),
+                    modifier = Modifier.size(shapeSize * 0.4f),
                 )
             }
         }
 
-        // Todo ocupa siempre el mismo sitio (nada salta al cambiar): solo cambian textos y
-        // colores. Libre: el cronómetro se queda en 0:00, en gris clarito.
         AnimatedContent(
             s.locked,
             transitionSpec = { (fadeIn(tween(400, 150)) + scaleIn(initialScale = 0.9f)) togetherWith fadeOut(tween(150)) },
@@ -144,19 +144,6 @@ fun FocusHero(s: HomeState, onTagChip: () -> Unit) {
         ) { l ->
             Text(if (l) "Offline" else "Online", fontSize = 44.sp, fontWeight = FontWeight.Bold, color = colors.onBackground)
         }
-        val running = s.locked && s.lockedAt > 0
-        val clockColor by animateColorAsState(
-            if (running) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.35f), tween(600), label = "reloj",
-        )
-        Text(
-            if (running) clock(s.now - s.lockedAt) else "0:00", fontSize = 60.sp, fontWeight = FontWeight.Light,
-            color = clockColor, letterSpacing = (-1).sp, maxLines = 1,
-            style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
-        )
-        Text(
-            "tiempo offline", fontSize = 15.sp, color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-        )
 
         // El chip del tag: recordatorio, o lo que falta para poder usarlo (y se toca).
         val (chipText, action) = when (s.chip) {
@@ -178,11 +165,5 @@ fun FocusHero(s: HomeState, onTagChip: () -> Unit) {
             Text(chipText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = tint)
         }
     }
-}
-
-/** 0:05:07 → "5:07"; 1:23:07 → "1:23:07". */
-private fun clock(ms: Long): String {
-    val t = (ms / 1000).coerceAtLeast(0)
-    val h = t / 3600; val m = t % 3600 / 60; val sec = t % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
+    }
 }
