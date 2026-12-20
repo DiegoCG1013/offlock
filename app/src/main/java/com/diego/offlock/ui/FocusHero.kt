@@ -22,7 +22,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,6 +47,7 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.CornerRounding
@@ -59,14 +59,14 @@ import androidx.graphics.shapes.toPath
 import kotlinx.coroutines.delay
 
 /**
- * El protagonista de la pantalla: el estado. Ocupa el hueco que deja el resto ([modifier] con
- * weight) y se centra en él; la forma se encoge en pantallas bajas para que nada se salga.
+ * El protagonista de la pantalla: el estado. [shapeSize] lo decide HomeScreen como un
+ * porcentaje del alto de la pantalla, así se ve proporcionado en cualquier móvil.
  * - Online (libre): forma blanda tipo galleta y candado abierto.
  * - Offline (bloqueado): se transforma en un cuadrado redondeado y rígido (girando), con un brillo
  *   que "respira" detrás.
  */
 @Composable
-fun FocusHero(s: HomeState, onTagChip: () -> Unit, modifier: Modifier = Modifier) {
+fun FocusHero(s: HomeState, onTagChip: () -> Unit, shapeSize: Dp, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
 
     // Formas de Material 3 Expressive hechas con graphics-shapes (radio 1, centradas en 0,0).
@@ -97,10 +97,8 @@ fun FocusHero(s: HomeState, onTagChip: () -> Unit, modifier: Modifier = Modifier
         label = "respira",
     )
 
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-    // Lo que no es la forma (texto + chip + separaciones) mide ~130 dp: la forma usa el resto.
-    val shapeSize = (maxHeight - 140.dp).coerceIn(96.dp, 172.dp)
     Column(
+        modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -164,6 +162,5 @@ fun FocusHero(s: HomeState, onTagChip: () -> Unit, modifier: Modifier = Modifier
             Spacer(Modifier.width(8.dp))
             Text(chipText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = tint)
         }
-    }
     }
 }

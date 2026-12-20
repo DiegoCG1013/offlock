@@ -15,18 +15,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -79,53 +83,62 @@ fun HomeScreen(
     val colors = MaterialTheme.colorScheme
     var askEmergency by remember { mutableStateOf(false) }
 
-    // Una sola pantalla, sin scroll: cabecera arriba; el estado en el centro, ocupando lo que
-    // sobra; y abajo, a mano del pulgar, las apps, el deslizable y un hueco de altura fija
-    // (pista en Online, emergencia en Offline) para que nada salte al cambiar de modo.
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(colors.background)
-            .systemBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-    ) {
-        // Cabecera
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Offlock", fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
-                color = colors.onBackground, modifier = Modifier.weight(1f))
-            FilledTonalIconButton(onClick = onOpenSetup) {
-                Icon(OfflockIcons.Shield, contentDescription = "Permisos")
-            }
-        }
+    // Proporcional al alto de la pantalla: la forma del centro mide un 20 % y el espacio que
+    // sobra se reparte arriba y abajo de ella (SpaceBetween). Cabecera arriba; abajo, a mano del
+    // pulgar, las apps, el deslizable y el hueco de pista/emergencia. Si aun así no cabe (móvil
+    // girado, pantalla partida, letra muy grande), se puede hacer scroll como último recurso.
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background).systemBarsPadding()) {
+        val shapeSize = (maxHeight * 0.2f).coerceIn(80.dp, 180.dp)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                // Cabecera
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Offlock", fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground, modifier = Modifier.weight(1f))
+                    FilledTonalIconButton(onClick = onOpenSetup) {
+                        Icon(OfflockIcons.Shield, contentDescription = "Permisos")
+                    }
+                }
 
-        // Aviso si el bloqueo no puede funcionar
-        AnimatedVisibility(!s.accessibilityOn, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Surface(
-                onClick = onOpenSetup, shape = RoundedCornerShape(20.dp),
-                color = colors.errorContainer, contentColor = colors.onErrorContainer,
-                modifier = Modifier.padding(top = 12.dp),
-            ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(OfflockIcons.Warning, null)
-                    Spacer(Modifier.width(12.dp))
-                    Text("Servicio de accesibilidad desactivado: no bloqueará nada. Toca para activarlo.",
-                        fontSize = 14.sp)
+                // Aviso si el bloqueo no puede funcionar
+                AnimatedVisibility(!s.accessibilityOn, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                    Surface(
+                        onClick = onOpenSetup, shape = RoundedCornerShape(20.dp),
+                        color = colors.errorContainer, contentColor = colors.onErrorContainer,
+                        modifier = Modifier.padding(top = 12.dp),
+                    ) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(OfflockIcons.Warning, null)
+                            Spacer(Modifier.width(12.dp))
+                            Text("Servicio de accesibilidad desactivado: no bloqueará nada. Toca para activarlo.",
+                                fontSize = 14.sp)
+                        }
+                    }
                 }
             }
+
+            FocusHero(s, onTagChip, shapeSize, Modifier.padding(vertical = 20.dp))
+
+            Column {
+                BlockedAppsCard(s, onOpenPicker)
+                Spacer(Modifier.height(20.dp))
+                LockSlider(
+                    locked = s.locked,
+                    canUnlock = !s.hasTag,
+                    onLock = onLock,
+                    onUnlock = onUnlock,
+                    onUnlockRefused = { onMessage("Para pasar a Online, acerca el tag") },
+                )
+                BottomSlot(s, onAskEmergency = { askEmergency = true })
+            }
         }
-
-        FocusHero(s, onTagChip, Modifier.weight(1f))
-
-        BlockedAppsCard(s, onOpenPicker)
-        Spacer(Modifier.height(20.dp))
-        LockSlider(
-            locked = s.locked,
-            canUnlock = !s.hasTag,
-            onLock = onLock,
-            onUnlock = onUnlock,
-            onUnlockRefused = { onMessage("Para pasar a Online, acerca el tag") },
-        )
-        BottomSlot(s, onAskEmergency = { askEmergency = true })
     }
 
     if (askEmergency) {
@@ -149,6 +162,7 @@ private fun BottomSlot(s: HomeState, onAskEmergency: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val mode = when {
         !s.locked -> 0
+        !s.hasTag -> 3 // modo prueba: el deslizable ya te pone online, la emergencia sobra
         s.emergencyAt == 0L -> 1
         else -> 2
     }
@@ -156,14 +170,18 @@ private fun BottomSlot(s: HomeState, onAskEmergency: () -> Unit) {
         mode,
         transitionSpec = { fadeIn(tween(300, 150)) togetherWith fadeOut(tween(150)) },
         contentAlignment = Alignment.Center,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp),
+        // Mínimo fijo para que no salte al cambiar de modo; crece si el texto no cabe.
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
         label = "abajo",
     ) { m ->
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
             when (m) {
-                0 -> Text(
-                    if (s.hasTag) "Desliza a Offline para bloquear"
-                    else "Modo prueba: sin tag, el deslizable también te pone online",
+                0, 3 -> Text(
+                    when {
+                        m == 3 -> "Modo prueba: desliza a Online cuando quieras"
+                        s.hasTag -> "Desliza a Offline para bloquear"
+                        else -> "Modo prueba: sin tag, el deslizable también te pone online"
+                    },
                     fontSize = 13.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
                 )
                 1 -> TextButton(onClick = onAskEmergency) {
