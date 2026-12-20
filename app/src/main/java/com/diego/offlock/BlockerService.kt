@@ -3,6 +3,7 @@ package com.diego.offlock
 import android.accessibilityservice.AccessibilityService
 import android.content.SharedPreferences
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 
@@ -41,16 +42,41 @@ class BlockerService : AccessibilityService(), SharedPreferences.OnSharedPrefere
 
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = reload()
 
+    /**
+     * La app en primer plano, según los últimos eventos. Sirve para echarte de una app
+     * bloqueada que ya estaba abierta cuando pasas a Offline (con el tag o el widget no llega
+     * ningún evento nuevo de esa app).
+     */
+    private var foreground: String? = null
+
     private fun reload() {
+        val wasLocked = locked
         locked = prefs.locked
         apps = prefs.blockedApps
         emergencyAt = prefs.emergencyAt
+        if (!wasLocked && locked) foreground?.let { if (it in apps) block(it) }
+    }
+
+    /**
+     * ¿Este evento dice qué app está delante? No cuentan la barra del sistema, el teclado ni
+     * las ventanas propias que no son la pantalla de Offlock (ToggleActivity, el aviso central).
+     */
+    private fun isForegroundApp(pkg: String, cls: String?): Boolean = when (pkg) {
+        "com.android.systemui" -> false
+        packageName -> cls == MainActivity::class.java.name
+        else -> pkg != Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+            ?.substringBefore('/')
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
+        if (isForegroundApp(pkg, event.className?.toString())) foreground = pkg
 
         if (!locked || pkg !in apps) return
+        block(pkg)
+    }
+
+    private fun block(pkg: String) {
 
         // ¿Venció la emergencia? Entonces no se bloquea (y se desbloquea todo).
         if (emergencyAt != 0L && System.currentTimeMillis() >= emergencyAt) {

@@ -16,7 +16,7 @@ import android.provider.Settings
  *
  * En el tag se escribe `offlock://toggle` solo para que Android abra Offlock (ToggleActivity)
  * al acercarlo con la app cerrada; lo que vale es el UID. Offlock ayuda, no es una cárcel:
- * no hay más protecciones que esa.
+ * no hay más protecciones que esa (y comprobar que el tag está de verdad delante, ver isPresent).
  */
 object Tags {
     const val URI = "offlock://toggle"
@@ -34,6 +34,23 @@ object Tags {
     fun uid(tag: Tag): String = tag.id.joinToString("") { "%02X".format(it) }
 
     fun isMine(ctx: Context, tag: Tag) = Prefs(ctx).tagId == uid(tag)
+
+    /**
+     * ¿Está el tag de verdad delante del móvil? Lo lee en este momento (no se fía de lo que
+     * venga en el intent): otra app podría lanzar ToggleActivity con un Tag inventado con tu UID,
+     * pero un Tag inventado no se puede leer. Bloquea unas decenas de ms (E/S con el tag).
+     */
+    fun isPresent(tag: Tag): Boolean = try {
+        val ndef = Ndef.get(tag)
+        ndef != null && try {
+            ndef.connect()
+            ndef.ndefMessage?.records?.any { it.toUri()?.toString() == URI } == true
+        } finally {
+            runCatching { ndef.close() }
+        }
+    } catch (_: Exception) {
+        false
+    }
 
     private var lastAt = 0L
 

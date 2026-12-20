@@ -33,6 +33,8 @@ class ToggleActivity : Activity() {
             Prefs(this).tagId == null -> toast("Registra el tag en Offlock primero")
             !Tags.isMine(this, tag) -> { Haptics.refuse(this); toast("Este no es tu tag") }
             !Tags.notBounce() -> Unit
+            // Lectura real del tag: descarta intents con un Tag falso enviados por otras apps.
+            !Tags.isPresent(tag) -> toast("Mantén el tag quieto un momento")
             else -> {
                 if (Prefs(this).locked) Haptics.unlock(this) else Haptics.lock(this)
                 Locker.toggle(this) // con el aviso de la galleta/cuadrado en el centro
