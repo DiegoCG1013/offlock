@@ -161,8 +161,8 @@ fun HomeScreen(
 private fun BottomSlot(s: HomeState, onAskEmergency: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val mode = when {
+        !s.hasTag -> 3 // modo prueba: misma frase en los dos modos (nada se mueve); la emergencia sobra
         !s.locked -> 0
-        !s.hasTag -> 3 // modo prueba: el deslizable ya te pone online, la emergencia sobra
         s.emergencyAt == 0L -> 1
         else -> 2
     }
@@ -177,11 +177,8 @@ private fun BottomSlot(s: HomeState, onAskEmergency: () -> Unit) {
         Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
             when (m) {
                 0, 3 -> Text(
-                    when {
-                        m == 3 -> "Modo prueba: desliza a Online cuando quieras"
-                        s.hasTag -> "Desliza a Offline para bloquear"
-                        else -> "Modo prueba: sin tag, el deslizable también te pone online"
-                    },
+                    if (m == 3) "Modo prueba: sin tag, el deslizable también te pone online"
+                    else "Desliza a Offline para bloquear",
                     fontSize = 13.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
                 )
                 1 -> TextButton(onClick = onAskEmergency) {
