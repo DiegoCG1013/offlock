@@ -1,7 +1,16 @@
+import java.util.Properties
+
 // AGP 9 compila Kotlin de serie: no hace falta el plugin org.jetbrains.kotlin.android.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Firma de las versiones publicadas. La clave vive FUERA del repo (~/.offlock-signing en el
+// ordenador, montada en /signing dentro del contenedor por ./dev). Sin ella, release sale sin firmar.
+val releaseKey = Properties().apply {
+    val f = file("/signing/keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -17,8 +26,27 @@ android {
         applicationId = "com.diego.offlock"
         minSdk = 29
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "0.5.0"
+    }
+
+    signingConfigs {
+        if (!releaseKey.isEmpty) create("release") {
+            storeFile = file("/signing/" + releaseKey.getProperty("storeFile"))
+            storePassword = releaseKey.getProperty("storePassword")
+            keyAlias = releaseKey.getProperty("keyAlias")
+            keyPassword = releaseKey.getProperty("keyPassword")
+        }
+    }
+
+    buildTypes {
+        release {
+            // R8: quita el código que no se usa (la APK pasa de ~15 MB a unos pocos).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 
     buildFeatures {

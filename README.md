@@ -28,6 +28,17 @@ app solo comprueba que el tag es el que registraste.
   - Fuera de la app (tag o widget), aparece en el centro de la pantalla una forma de galleta que se
     convierte en cuadrado (o al revés), y una onda que se desvanece.
 
+## Instalar (sin compilar nada)
+
+1. Descarga el `.apk` de la última versión en
+   [Releases](https://github.com/DiegoCG1013/offlock/releases) e instálalo. Android avisará de que
+   la app no viene de Play Store; acepta.
+2. Abre Offlock y sigue la pantalla de configuración (ver [Instalación en el móvil](#instalación-en-el-móvil)).
+
+Para recibir las actualizaciones automáticamente: añade la URL del repositorio en
+[Obtainium](https://github.com/ImranR98/Obtainium) y activa **Include prereleases** (por ahora todas
+las versiones son pre-release).
+
 ## Entorno de desarrollo (todo en Docker)
 
 En el ordenador no se instala ninguna herramienta de Android: solo hace falta Docker. Si usas VS
@@ -79,6 +90,19 @@ Opcional: para que el servicio de accesibilidad se reactive solo si se desactiva
 
 Para probar la emergencia sin esperar 15 minutos, cambia temporalmente `Emergency.DELAY_MS` (por
 ejemplo a `60_000L`, un minuto) y vuelve a instalar.
+
+## Sacar una versión nueva
+
+La clave de firma está en `~/.offlock-signing/` (`release.jks` y `keystore.properties`), **fuera del
+repositorio**. `./dev` la monta en el contenedor en modo solo lectura. **Guarda una copia de
+seguridad**: si se pierde, quien tenga la app instalada no podrá actualizar sin desinstalarla.
+
+1. Sube `versionCode` (+1) y `versionName` en `app/build.gradle.kts`.
+2. `./dev ./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+3. `gh release create vX.Y.Z Offlock-X.Y.Z.apk --prerelease --title "Offlock X.Y.Z" --notes "…"`
+
+La versión release está firmada con otra clave que la de desarrollo (`installDebug`): para pasar
+de una a otra en el mismo móvil hay que desinstalar.
 
 ## Estructura
 

@@ -16,6 +16,8 @@ args=(--rm --network host -v "$PWD":/work -w /work
       -v offlock-gradle:/home/dev/.gradle -v offlock-android:/home/dev/.android)
 [ -t 0 ] && args+=(-it)
 [ "${USB:-0}" = 1 ] && args+=(--device /dev/bus/usb)
+# Clave de firma de las versiones publicadas (fuera del repo), solo lectura.
+[ -d "$HOME/.offlock-signing" ] && args+=(-v "$HOME/.offlock-signing":/signing:ro)
 
 pre=""
 if [[ "$*" == *adb* || "$*" == *install* ]]; then
