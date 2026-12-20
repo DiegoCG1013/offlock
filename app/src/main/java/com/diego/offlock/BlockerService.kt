@@ -49,6 +49,16 @@ class BlockerService : AccessibilityService(), SharedPreferences.OnSharedPrefere
      */
     private var foreground: String? = null
 
+    /**
+     * Se está en la pantalla de inicio (el widget solo se toca desde ahí). Hace falta porque al
+     * volver al inicio con el gesto no siempre llega un evento del launcher, y [foreground]
+     * seguiría siendo la última app: al pasar a Offline te "echaría" del inicio y el launcher
+     * saltaría a su primera página.
+     */
+    fun atHome() {
+        foreground = null
+    }
+
     private fun reload() {
         val wasLocked = locked
         locked = prefs.locked

@@ -25,6 +25,7 @@ class LockWidget : AppWidgetProvider() {
     }
 
     private fun onTap(ctx: Context) {
+        BlockerService.instance?.atHome() // ver atHome: que no te mueva de página del inicio
         when {
             !Prefs(ctx).locked -> { Haptics.lock(ctx); Locker.lock(ctx); SwitchOverlay.show(ctx, true) }
             Locker.canUnlockWithoutTag(ctx) -> { Haptics.unlock(ctx); Locker.unlock(ctx); SwitchOverlay.show(ctx, false) }
